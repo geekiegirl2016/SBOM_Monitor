@@ -3,7 +3,7 @@
 The **SBOM Supply Chain Monitor** is an Enterprise-grade, Zero-Trust compliance platform engineered to track, analyze, and alert on application dependencies and software vulnerabilities precisely mapping against Department of Defense (DoD), specific Iron Bank architectural constraints, and DevSecOps best practices.
 
 ![Application Architecture](https://img.shields.io/badge/Architecture-Python_Flask_%7C_Vue.js-blue)
-![Security Standard](https://img.shields.io/badge/NIST_800--171-Compliant-success)
+![Security Standard](https://img.shields.io/badge/Architecture-Zero--Trust_Ready-success)
 
 ---
 

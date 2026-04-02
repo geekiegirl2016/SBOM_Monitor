@@ -6,6 +6,9 @@ import LoginForm from './components/LoginForm.vue'
 import AdminPanel from './components/AdminPanel.vue'
 
 const showAdminPanel = ref(false)
+const showPasswordModal = ref(false)
+const pwdData = ref({ old_password: '', new_password: '', confirm: '' })
+const pwdMsg = ref('')
 
 const projects = ref([])
 const selectedProject = ref(null)
@@ -25,6 +28,42 @@ const logout = () => {
   localStorage.removeItem('token')
   localStorage.removeItem('user')
   currentUser.value = null
+  showAdminPanel.value = false
+}
+
+const changePassword = async () => {
+  if (pwdData.value.new_password !== pwdData.value.confirm) {
+    pwdMsg.value = "New passwords explicitly do not match."
+    return
+  }
+  
+  try {
+    const token = localStorage.getItem('token')
+    const res = await fetch('/api/users/password', {
+      method: 'PUT',
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': `Bearer ${token}`
+      },
+      body: JSON.stringify({ 
+        old_password: pwdData.value.old_password, 
+        new_password: pwdData.value.new_password 
+      })
+    })
+    
+    if (res.ok) {
+      alert("Password Cryptographically Rotated! Please log in again.")
+      showPasswordModal.value = false
+      pwdData.value = { old_password: '', new_password: '', confirm: '' }
+      pwdMsg.value = ''
+      logout() // Forced logout to assert verification
+    } else {
+      const data = await res.json()
+      pwdMsg.value = data.error || "Failed to update password."
+    }
+  } catch(e) {
+    pwdMsg.value = "Network constraint error."
+  }
 }
 
 const authorizedFetch = async (url, options = {}) => {
@@ -109,6 +148,7 @@ const handleLoginSuccess = () => {
         </div>
         <div class="user-badge" v-if="currentUser">
           <span class="icon">👤</span> {{ currentUser.username }} ({{ currentUser.role }})
+          <button @click="showPasswordModal = true" class="btn-icon outline" style="margin: 0 0.5rem">Change Password</button>
           <button @click="logout" class="logout-btn">Log out</button>
         </div>
       </div>
@@ -144,6 +184,34 @@ const handleLoginSuccess = () => {
         <VulnerabilityGrid v-else :project="selectedProject" :role="currentUser?.role" @refresh="selectProject(selectedProject.id)" />
       </section>
     </main>
+
+    <!-- Password Rotation Modal Overlay -->
+    <div v-if="showPasswordModal" class="modal-overlay">
+      <div class="modal-content glass-panel">
+        <h3>Rotate Your Security Key</h3>
+        <p v-if="pwdMsg" style="color: #ef4444; font-size: 0.9rem; margin-bottom: 1rem;">{{ pwdMsg }}</p>
+        
+        <form @submit.prevent="changePassword" style="display: flex; flex-direction: column; gap: 1rem;">
+          <div>
+            <label style="color: var(--text-muted); font-size: 0.9rem;">Current Verification Key</label>
+            <input type="password" v-model="pwdData.old_password" required style="width: 100%; padding: 0.5rem; background: rgba(255,255,255,0.05); border: 1px solid var(--border-light); color: white; border-radius: 4px; margin-top: 0.25rem;" />
+          </div>
+          <div>
+            <label style="color: var(--text-muted); font-size: 0.9rem;">New Cryptographic Key</label>
+            <input type="password" v-model="pwdData.new_password" required style="width: 100%; padding: 0.5rem; background: rgba(255,255,255,0.05); border: 1px solid var(--border-light); color: white; border-radius: 4px; margin-top: 0.25rem;" />
+          </div>
+          <div>
+            <label style="color: var(--text-muted); font-size: 0.9rem;">Confirm New Key</label>
+            <input type="password" v-model="pwdData.confirm" required style="width: 100%; padding: 0.5rem; background: rgba(255,255,255,0.05); border: 1px solid var(--border-light); color: white; border-radius: 4px; margin-top: 0.25rem;" />
+          </div>
+          
+          <div style="display: flex; gap: 1rem; justify-content: flex-end; margin-top: 1rem;">
+            <button type="button" @click="showPasswordModal = false; pwdMsg = ''" class="btn-icon outline">Cancel</button>
+            <button type="submit" class="btn primary" style="background: var(--accent-blue); border: none; color: white; padding: 0.5rem 1rem; border-radius: 4px; cursor: pointer;">Execute Rotation</button>
+          </div>
+        </form>
+      </div>
+    </div>
 
     <main class="main-content center-login" v-else-if="!loading">
       <LoginForm :config="config" @login-success="handleLoginSuccess" />
@@ -313,6 +381,26 @@ h1 {
 
 .btn-icon.outline:hover {
   background: rgba(255, 255, 255, 0.1);
+}
+
+.modal-overlay {
+  position: fixed;
+  top: 0; left: 0; width: 100%; height: 100%;
+  background: rgba(0, 0, 0, 0.6);
+  backdrop-filter: blur(4px);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  z-index: 1000;
+}
+
+.modal-content {
+  background: rgba(15, 23, 42, 0.95);
+  padding: 2rem;
+  border-radius: 12px;
+  width: 100%;
+  max-width: 400px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
 }
 
 .center-login {

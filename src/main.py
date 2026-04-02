@@ -356,6 +356,34 @@ def delete_user(user_id):
         conn.execute(text("DELETE FROM users WHERE id = :id"), {"id": user_id})
     return jsonify({"message": "User deleted successfully."})
 
+@app.route("/api/users/password", methods=["PUT"])
+@token_required
+def update_password():
+    payload = request.get_json()
+    old_password = payload.get("old_password")
+    new_password = payload.get("new_password")
+    
+    if not old_password or not new_password:
+        return jsonify({"error": "Missing old or new password strings."}), 400
+        
+    engine = get_engine()
+    with engine.connect() as conn:
+        # Verify old password
+        user = conn.execute(text("SELECT password_hash, auth_provider FROM users WHERE id = :id"), {"id": g.user_id}).mappings().first()
+        
+        if not user or user["auth_provider"] != "local":
+            return jsonify({"error": "Identity does not support local password rotation."}), 400
+            
+        if not check_password(old_password, user["password_hash"]):
+            return jsonify({"error": "Active password verification failed."}), 403
+            
+    # Hash new password and commit
+    new_hash = encrypt_password(new_password)
+    with engine.begin() as conn:
+        conn.execute(text("UPDATE users SET password_hash = :hash WHERE id = :id"), {"hash": new_hash, "id": g.user_id})
+        
+    return jsonify({"message": "Cryptographic rotational successful."})
+
 @app.route("/api/settings", methods=["GET"])
 @token_required
 @require_role(["admin"])

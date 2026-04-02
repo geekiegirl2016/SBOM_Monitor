@@ -145,6 +145,28 @@ paths:
           description: Destruction guaranteed
         '400':
           description: Cannot actively terminate your own administrative identity
+  /users/password:
+    put:
+      summary: Rotate Personal Password
+      description: Allows a live authenticated user to mathematically verify their existing Bcrypt structure and rotate explicitly into a newly generated hashed password securely.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                old_password:
+                  type: string
+                new_password:
+                  type: string
+      responses:
+        '200':
+          description: Cryptographic rotational successful.
+        '400':
+          description: Identity does not support local password rotation.
+        '403':
+          description: Active password verification failed.
   /settings:
     get:
       summary: Fetch Backend Database Configuration Matrix (Admin Only)
