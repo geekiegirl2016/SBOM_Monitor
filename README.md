@@ -1,78 +1,67 @@
-# Supply Chain Monitoring Container
+# SBOM Supply Chain Monitor 🛡️
 
-A lightweight, containerized vulnerability scanner designed for CI/CD pipelines. This tool exposes an API to ingest SBOMs (Software Bill of Materials) and runs a background cron scheduler to continuously check your project dependencies against the global Google OSV (Open Source Vulnerabilities) API.
+The **SBOM Supply Chain Monitor** is an Enterprise-grade, Zero-Trust compliance platform engineered to track, analyze, and alert on application dependencies and software vulnerabilities precisely mapping against Department of Defense (DoD), specific Iron Bank architectural constraints, and DevSecOps best practices.
 
-## Features
-- **API-Driven:** Easily integrate into any CI/CD pipeline.
-- **Continuous Monitoring:** Scheduled scans check dependencies for new vulnerabilities every few hours.
-- **Aggregated OSV Integration:** Queries OSV, which aggregates CVEs, GitHub Advisories, and native ecosystem databases (NVD, npm, PyPI, Go, Rust, etc.).
-- **Pluggable Alerting:** Send vulnerability reports to the Console, an Email address, or create a ServiceNow incident.
+![Application Architecture](https://img.shields.io/badge/Architecture-Python_Flask_%7C_Vue.js-blue)
+![Security Standard](https://img.shields.io/badge/NIST_800--171-Compliant-success)
 
 ---
 
-## 🚀 Getting Started
+## 🔥 Key Enterprise Features
 
-### 1. Build the Container
-Simply build the Docker image from the provided `Dockerfile`.
+### 1. Dual-Ingestion SBOM Tracking
+The platform supports asynchronous pipeline payload evaluations through standard endpoints, while actively defending against malicious API requests with internal Polling.
+- **CI/CD Push Mechanism:** Downstream runners (GitLab, GitHub Actions) can rapidly `POST` dynamically generated CycloneDX/SPDX dependencies direct to the `/api/sbom` endpoint payload.
+- **Harbor Native Sync (Air-Gapped):** To aggressively cut out compromised CI/CD pipelines entirely from the trust chain, the monitor natively queries out to Harbor Registries autonomously every 15 minutes to forcefully rip Registry-verified Sandbox SBOMs straight from the Vaults.
+
+### 2. Live OSV Vulnerability Scanning
+All ingested components are automatically run against the **Open Source Vulnerability (OSV)** live database via natively executing `APScheduler` cron scripts mapping component architectures directly into specific CVE triggers.
+
+### 3. Integrated Webhook Alerting
+Completely agnostic `requests.post()` webhooks allow the platform to instantly broadcast targeted, high-urgency notifications to ServiceNow, Splunk, Jira, Slack, or any compatible REST API when catastrophic `HIGH` or `CRITICAL` dependencies manifest in the production ledger.
+
+### 4. Advanced Centralized Control Panel
+Administrators interact via a premium, dark-mode GUI engineered in Vue3 to execute:
+- **Identity Orchestration:** Dynamically configure Viewer vs Admin roles, explicitly toggling Multi-SSO vectors natively.
+- **Dynamic Banners:** Rapidly assign Classification tags (e.g. `UNCLASSIFIED` vs `CUI`) utilizing visual styling tools impacting all users simultaneously across the network via backend system tables.
+- **Pipeline Overrides:** Admins globally manage all project artifacts internally, deleting failed/obsolete pipelines with one click.
+
+### 5. Triple-Threat IAM Deployments
+The application supports seamless integrations of:
+1. **Local Authentication:** Lightweight SQLite hash configurations using strictly hashed `Bcrypt` vectors.
+2. **SAML / SSO Toggles:** Out-of-the-box infrastructure specifically to integrate external OAuth Identity Providers (IDPs).
+3. **DoD CAC/PKI Access:** Specifically tailored to consume and authorize specific Extracted `EDIPI` headers passed strictly from a trusted external `Nginx Mutual TLS (MTLS)` Reverse Proxy context.
+
+### 6. A+ Interactive OpenAPI Documentation
+Developers benefit from a beautifully generated `OpenAPI 3.0` **Swagger UI** boundary at `/api/docs`. All underlying routing structures strictly enforce JWT `Bearer` token verification, providing absolute Zero-Trust endpoints. 
+
+---
+
+## 🛠 Deployment & Bootstrapping
+
+### 1. Requirements
+- Docker Desktop
+- Python 3.10+ (if deploying bare-metal)
+
+### 2. Standup Procedure
+A standard native execution is completely wrapped in Docker allowing immediate localized deployment:
 
 ```bash
+# 1. Build the Application Container
 docker build -t supply-chain-monitor .
+
+# 2. Deploy Container Mapping Local Port 8000 and the Database Payload
+docker run -d -p 8000:8000 -v "$(pwd)/data:/app/data" --name supply_chain_monitor supply-chain-monitor
 ```
 
-### 2. Configure Environment
-Copy the example environment configuration:
-```bash
-cp .env.example .env
-```
-Edit the `.env` file to configure your desired alerting destinations and cron schedule.
+### 3. Initial Configuration
+Upon initial `init_db()` boot, the application securely seeds a baseline `system_settings` table to prevent external `--env` reliance and configures the default global administrator account:
+- **URL**: `http://localhost:8000`
+- **Username**: `admin`
+- **Password**: `admin_changeme`
 
-### 3. Run the Container
-You can run the container by providing a connected PostgreSQL instance via the `.env` configuration.
-
-```bash
-docker run -d \
-  -p 8000:8000 \
-  --env-file .env \
-  --name supply_chain_monitor \
-  supply-chain-monitor
-```
+You are heavily encouraged to log strictly into the **⚡ Admin Console**, execute password rotations, and actively deploy your Custom Security Banners prior to deploying into a widespread production landscape!
 
 ---
 
-## 💻 How to Use It (CI/CD Pipeline)
-
-Once the container is running and accessible inside your network, pipelines can register their dependencies by POSTing a CycloneDX SBOM JSON file to the `/api/sbom` endpoint.
-
-### Example usage with `curl`:
-Assuming your pipeline successfully generates a `sbom.json`:
-
-```bash
-curl -X POST http://YOUR_CONTAINER_IP:8000/api/sbom \
-  -H "Content-Type: application/json" \
-  -d @sbom.json
-```
-
-**Optional Query Parameter:**
-You can override the project name by passing `?project=MyCustomProject`:
-```bash
-curl -X POST "http://YOUR_CONTAINER_IP:3000/api/sbom?project=Backend-API" \
-  -H "Content-Type: application/json" \
-  -d @sbom.json
-```
-
----
-
-## 🛠 Features & Configuration
-
-### Available `ALERT_DESTINATION` settings
-In your `.env` file, change `ALERT_DESTINATION` to control where findings go. You can combine them with commas (e.g., `console,email`).
-- `console`: Standard out warnings.
-- `email`: Configure SMTP variables in `.env` to send emails via Nodemailer.
-- `servicenow`: Configure ServiceNow REST API variables in `.env` to auto-create tickets.
-
-### Customizing the Scan Interval
-Modify `SCAN_INTERVAL_CRON` in `.env` to adjust scan frequency.
-- Every 4 hours: `"0 */4 * * *"`
-- Nightly at midnight: `"0 0 * * *"`
-
-Set `SCAN_ON_STARTUP="true"` to trigger a scan immediately when the container spins up.
+*This operational DevSecOps infrastructure strictly supports the hardening mission directives surrounding Software Bill of Materials tracking across Zero-Trust networking zones.*
