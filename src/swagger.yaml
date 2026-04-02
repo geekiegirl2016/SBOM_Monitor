@@ -1,0 +1,200 @@
+openapi: 3.0.0
+info:
+  title: Supply Chain Monitoring API
+  description: Enterprise REST API for ingesting Software Bill of Materials (SBOM), aggregating dependency vulnerabilities in real-time, and orchestrating centralized dynamic Role-Based application configurations.
+  version: 1.0.0
+servers:
+  - url: /api
+    description: Production Environment
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: Enter your active JWT Bearer token into this dialog to authenticate subsequent tool executions.
+security:
+  - bearerAuth: []
+paths:
+  /config:
+    get:
+      summary: Retrieve Global Portal Context
+      description: Fetches unauthenticated pre-flight server specifications such as UI banner stylings and SAML/CAC/Local Authentication deployment status directly from the Database overlay.
+      security: []
+      responses:
+        '200':
+          description: Configuration Properties JSON
+  /login:
+    post:
+      summary: Authenticate Username & Password
+      description: If Local DB Auth is enabled on the portal, evaluates base credentials against the internal user registry bridging secure JWT minting.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                username:
+                  type: string
+                password:
+                  type: string
+      responses:
+        '200':
+          description: Standard Payload embedding a secure JWT
+        '401':
+          description: Invalid Credentials Context
+        '403':
+          description: Local Authentication has been strictly disabled network-wide.
+  /cac-login:
+    post:
+      summary: Natively Authenticate Public Key Infrastructure (DoD CAC)
+      description: Expected to evaluate the PKI-EDIPI strings dynamically injected directly downstream from a mutual-TLS hardware NGINX Proxy verification.
+      security: []
+      responses:
+        '200':
+          description: Standard Payload embedding a secure JWT
+        '401':
+          description: Invalid Certificate Chain or missing proxy bindings
+  /projects:
+    get:
+      summary: List Registered Pipelines
+      description: If operating as an Administrator, lists all enterprise pipelines globally recorded. Viewers are rigidly scoped natively exclusively to pipelines matching their Identity UUID context.
+      responses:
+        '200':
+          description: List of Projects and embedded Aggregated Vulnerability summaries
+        '401':
+          description: Unauthorized
+  /projects/{id}:
+    put:
+      summary: Re-Assign Security Operations Pipeline (Admin Only)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                owner_name:
+                  type: string
+                owner_email:
+                  type: string
+                alert_preferences:
+                  type: string
+                owner_user_id:
+                  type: integer        
+      responses:
+        '200':
+          description: Successfully transferred identity assignments
+        '403':
+          description: Insufficient Authority
+    delete:
+      summary: Obliterate Abandoned Pipeline (Admin Only)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: Successfully cascading deleted all relational pipeline elements
+  /users:
+    get:
+      summary: List Authorized Personnel (Admin Only)
+      responses:
+        '200':
+          description: Matrix of system users
+    post:
+      summary: Dynamically Provision Identity (Admin Only)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                username:
+                  type: string
+                password:
+                  type: string
+                role:
+                  type: string
+                  enum: [viewer, admin]
+      responses:
+        '200':
+          description: Cryptographic registration confirmed
+  /users/{id}:
+    delete:
+      summary: Terminate Authorized Personnel (Admin Only)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: Destruction guaranteed
+        '400':
+          description: Cannot actively terminate your own administrative identity
+  /settings:
+    get:
+      summary: Fetch Backend Database Configuration Matrix (Admin Only)
+      responses:
+        '200':
+          description: Raw configuration JSON
+    put:
+      summary: Persist Overriding Configurations Native to Database
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties:
+                type: string
+      responses:
+        '200':
+          description: Configurations overwritten in DB successfully
+  /sbom:
+    post:
+      summary: Force Direct SBOM Payload Ingestion
+      description: Allows distributed downstream pipelines to natively POST their runtime CycloneDX or SPDX `components` directly bypassing asynchronous integrations.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                project_name:
+                  type: string
+                components:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      name: 
+                        type: string
+                      version:
+                        type: string
+                      purl:
+                        type: string
+      responses:
+        '200':
+          description: Loaded to Database Environment Successfully
+  /scan:
+    post:
+      summary: Manually Execute Database Cross-Section Context (Admin Only)
+      description: Instruct the system to aggressively parse all internally retained Dependencies against live Open Source Vulnerability (OSV) API metrics immediately rather than relying on BackgroundScheduler crons.
+      responses:
+        '200':
+          description: Sync logic execution mapped
